@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -43,7 +46,7 @@ test('official SDK bridge forwards authenticated discovery and tool calls over H
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: [fileURLToPath(new URL('../index.mjs', import.meta.url))],
-    env: { ...process.env, CONTEXTDOCK_URL: `http://127.0.0.1:${http.address().port}/mcp`, CONTEXTDOCK_TOKEN: secret },
+    env: { ...process.env, CONTEXTDOCK_URL: `http://127.0.0.1:${http.address().port}/mcp`, CONTEXTDOCK_TOKEN: secret, CONTEXTDOCK_CACHE_FILE: join(mkdtempSync(join(tmpdir(), 'cd-bridge-')), 'cache.json') },
     stderr: 'pipe',
   });
   let stderr = '';
@@ -66,4 +69,19 @@ test('official SDK bridge forwards authenticated discovery and tool calls over H
   assert.ok(requests.length >= 3);
   assert.ok(requests.every((value) => value === `Bearer ${secret}`));
   assert.ok(!stderr.includes(secret));
+});
+
+test('bridge starts while the service is down and reports a clear error', async (t) => {
+  const client = new Client({ name: 'test-desktop', version: '1.0.0' });
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [fileURLToPath(new URL('../index.mjs', import.meta.url))],
+    env: { ...process.env, CONTEXTDOCK_URL: 'http://127.0.0.1:9/mcp', CONTEXTDOCK_TOKEN: 'test-only-token', CONTEXTDOCK_CACHE_FILE: join(mkdtempSync(join(tmpdir(), 'cd-bridge-')), 'cache.json') },
+    stderr: 'pipe',
+  });
+  t.after(() => client.close());
+  await client.connect(transport);
+  const result = await client.callTool({ name: 'store_memory', arguments: {} });
+  assert.equal(result.isError, true);
+  assert.match(result.content[0].text, /not reachable/);
 });

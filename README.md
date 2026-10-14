@@ -129,10 +129,11 @@ Le memorie contrassegnate come **Pinned** hanno priorità assoluta e vengono sem
 
 ## 🤖 Integrazione MCP (Model Context Protocol)
 
-ContextDock espone **10 strumenti MCP ufficiali**:
+ContextDock espone **11 strumenti MCP ufficiali**:
 
 | Tool | Descrizione |
 | --- | --- |
+| `list_projects` | Da chiamare per primo: trova il progetto dalla cartella di lavoro, dal nome del repo o dal nome del progetto e ne restituisce il `project_id`. |
 | `get_project_context` | Costruisce e restituisce il Context Pack completo per il progetto specificato, con stima token e budget. |
 | `search_memory` | Esegue una ricerca semantica sulle memorie autorizzate tramite cosine distance su pgvector. |
 | `store_memory` | Salva una nuova memoria (`decision`, `preference`, `architecture`, `note`, ecc.) e mette in coda la generazione dell'embedding. |
@@ -140,7 +141,7 @@ ContextDock espone **10 strumenti MCP ufficiali**:
 | `get_pinned_memories` | Recupera le memorie fissate in alto (pinned) per il progetto o l'utente. |
 | `get_recent_context` | Recupera le ultime conversazioni e memorie recenti ordinate per data. |
 | `search_documents` | Esegue una ricerca vettoriale sui frammenti (chunk) dei documenti indicizzati. |
-| `create_project` | Inizializza un nuovo progetto per l'utente (gestito da Qwen o altri agenti AI). Richiede `context:write`. |
+| `create_project` | Get-or-create: se esiste già un progetto con lo stesso nome o la stessa cartella lo restituisce (`created: false`) invece di duplicarlo. Salva il `path` per le sessioni future. Richiede `context:write`. |
 | `create_conversation` | Avvia una nuova sessione di chat/conversazione legata a un progetto. Richiede `context:write`. |
 | `store_message` | Salva un messaggio (utente o assistente) nella cronologia della conversazione. Richiede `context:write`. |
 
@@ -174,6 +175,40 @@ I client desktop comunicano con ContextDock tramite l'adattatore stdio Node.js i
   }
 }
 ```
+
+Il bridge si collega a ContextDock solo quando serve e ritenta da solo: se Docker parte dopo il client non va più riavviato.
+
+### Automazione completa (hook)
+
+`integrations/hooks/contextdock-hook.mjs` rende l'uso di ContextDock automatico nei client che supportano gli hook (Claude Code):
+
+| Evento | Cosa fa |
+| --- | --- |
+| `session-start` | Trova il progetto dalla cartella di lavoro (lo crea se la cartella è un repo nuovo), inietta regole, memorie fissate e panoramica del progetto. |
+| `prompt` | Inietta le memorie pertinenti alla richiesta e registra il messaggio nella conversazione della sessione. |
+| `stop` | Registra la risposta; se nel turno sono stati modificati file senza salvare memorie, chiede all'agente di farlo con `store_memory`. |
+
+Configurazione globale in `~/.claude/settings.json`:
+
+```json
+{
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "node \"C:/.../ContextDock/integrations/hooks/contextdock-hook.mjs\" session-start", "timeout": 20 }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "node \"C:/.../ContextDock/integrations/hooks/contextdock-hook.mjs\" prompt", "timeout": 15 }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "node \"C:/.../ContextDock/integrations/hooks/contextdock-hook.mjs\" stop", "timeout": 15 }] }]
+  }
+}
+```
+
+Il token viene letto da `CONTEXTDOCK_TOKEN` oppure dalla voce `contextdock` già presente in `~/.claude.json`. `CONTEXTDOCK_LOG_MESSAGES=0` disattiva la registrazione dei messaggi. Se ContextDock non risponde l'hook esce senza output e non blocca mai la sessione. I client senza hook (Codex, Antigravity) seguono lo stesso flusso tramite le istruzioni del server MCP e i file `AGENTS.md` / `GEMINI.md`.
+
+### Unire progetti duplicati
+
+```sh
+docker compose exec app php artisan contextdock:merge-projects {user_id} {id_da_tenere} {id_duplicati...} [--name="Nuovo nome"]
+```
+
+Sposta memorie, conversazioni, documenti e Context Pack nel progetto tenuto, elimina le memorie identiche e unisce le cartelle associate.
 
 ---
 

@@ -63,7 +63,7 @@ class McpTest extends TestCase
         $this->assertEqualsCanonicalizing([
             'search_memory', 'store_memory', 'get_project_context', 'search_documents',
             'get_project_decisions', 'get_pinned_memories', 'get_recent_context',
-            'create_project', 'create_conversation', 'store_message',
+            'create_project', 'create_conversation', 'store_message', 'list_projects',
         ], array_column($response->json('result.tools'), 'name'));
     }
 
@@ -213,5 +213,37 @@ class McpTest extends TestCase
             'role' => 'assistant',
             'content' => 'Repository architecture established successfully.',
         ]);
+    }
+
+    public function test_create_project_reuses_existing_project_by_name_or_path(): void
+    {
+        $user = $this->authenticate(['context:read', 'context:write']);
+        $path = 'C:\Users\dev\code\Blood-Shop';
+
+        $first = $this->callTool('create_project', ['name' => 'BloodShop', 'path' => $path])->assertOk();
+        $this->assertTrue($first->json('result.structuredContent.created'));
+        $id = $first->json('result.structuredContent.project.id');
+
+        $this->callTool('create_project', ['name' => 'bloodshop'])->assertOk()
+            ->assertJsonPath('result.structuredContent.created', false)
+            ->assertJsonPath('result.structuredContent.project.id', $id);
+        $this->callTool('create_project', ['name' => 'Other name', 'path' => 'c:/users/dev/code/blood-shop/'])->assertOk()
+            ->assertJsonPath('result.structuredContent.project.id', $id);
+        $this->assertDatabaseCount('projects', 1);
+
+        $this->callTool('list_projects', ['query' => 'C:/Users/dev/code/Blood-Shop'])->assertOk()
+            ->assertJsonPath('result.structuredContent.projects.0.id', $id);
+        $this->callTool('list_projects', ['query' => 'nothing-like-this'])->assertOk()
+            ->assertJsonCount(0, 'result.structuredContent.projects');
+    }
+
+    public function test_list_projects_only_returns_own_projects(): void
+    {
+        $this->project(User::factory()->create());
+        $user = $this->authenticate();
+        $mine = $this->project($user);
+
+        $response = $this->callTool('list_projects', [])->assertOk();
+        $this->assertSame([$mine->id], array_column($response->json('result.structuredContent.projects'), 'id'));
     }
 }
