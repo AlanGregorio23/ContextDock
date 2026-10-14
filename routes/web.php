@@ -7,6 +7,10 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 
+Route::get('/', function () {
+    return redirect('/dashboard');
+})->name('home');
+
 Route::middleware('guest')->group(function () {
     Route::get('/login', function () {
         return view('auth.login');
@@ -54,9 +58,20 @@ Route::middleware('auth')->group(function () {
         return redirect('/login');
     })->name('logout');
 
-    Route::get('/', function () {
-        return redirect('/dashboard');
-    });
+    Route::get('/backups/download/{filename}', function (string $filename) {
+        $userId = (int) auth()->id();
+        $cleanFilename = basename($filename);
+        if (! preg_match('/^backup_' . $userId . '_[0-9_\-]+\.json$/', $cleanFilename)) {
+            abort(404, 'File di backup non valido o non trovato.');
+        }
+        $path = "{$userId}/{$cleanFilename}";
+        if (! \Illuminate\Support\Facades\Storage::disk('backups')->exists($path)) {
+            abort(404, 'File di backup non trovato.');
+        }
+        return \Illuminate\Support\Facades\Storage::disk('backups')->download($path, $cleanFilename, [
+            'Content-Type' => 'application/json',
+        ]);
+    })->where('filename', 'backup_[0-9]+_[0-9_\-]+\.json')->name('backups.download');
 
     Route::get('/{section}', Dock::class)
         ->whereIn('section', Dock::SECTIONS)

@@ -6,5 +6,13 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
-    //
+    public function createApplication()
+    {
+        $app = require __DIR__.'/../bootstrap/app.php';
+        $app->make(\Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+        $app['config']->set('database.connections.pgsql.database', 'contextdock_testing');
+        \Illuminate\Support\Facades\DB::purge('pgsql');
+
+        return $app;
+    }
 }
