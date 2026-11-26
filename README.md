@@ -1,6 +1,6 @@
 # ContextDock
 
-Memoria locale per assistenti AI, organizzata per progetto. Espone MCP su `http://127.0.0.1:8090/mcp` e REST sotto `/api`. Non include una dashboard web.
+Memoria locale per assistenti AI, organizzata per progetto. Espone MCP su `http://127.0.0.1:8090/mcp`, REST sotto `/api` e istruzioni per i client su `http://127.0.0.1:8090/instructions`. Non include una dashboard web.
 
 ## Avvio
 

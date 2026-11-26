@@ -16,4 +16,14 @@ class ExampleTest extends TestCase
 
         $response->assertStatus(200);
     }
+
+    public function test_instructions_explain_the_project_workflow(): void
+    {
+        $this->getJson('/instructions')->assertOk()
+            ->assertJsonPath('mcp_endpoint', '/mcp')
+            ->assertJsonFragment(['service' => 'ContextDock'])
+            ->assertSee('list_projects')
+            ->assertSee('create_project')
+            ->assertSee('store_memory');
+    }
 }
