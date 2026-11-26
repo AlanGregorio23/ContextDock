@@ -9,3 +9,4 @@ storage/framework/views/*
 storage/app/private/*
 tests
 .tools
+backups-local

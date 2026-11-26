@@ -17,6 +17,24 @@ class McpTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_context_falls_back_to_recent_project_memories_when_embeddings_are_unavailable(): void
+    {
+        $user = $this->authenticate();
+        $project = $this->project($user);
+        Memory::create([
+            'user_id' => $user->id, 'workspace_id' => $project->workspace_id, 'project_id' => $project->id,
+            'scope' => 'project', 'type' => 'fact', 'title' => 'Project fact', 'content' => 'Useful context',
+            'content_hash' => hash('sha256', 'Useful context'),
+        ]);
+        $this->mock(\App\Contracts\EmbeddingProvider::class, function (MockInterface $mock): void {
+            $mock->shouldReceive('embedQuery')->once()->andThrow(new \RuntimeException('offline'));
+        });
+
+        $this->callTool('get_project_context', ['project_id' => $project->id, 'query' => 'project'])
+            ->assertOk()->assertJsonPath('result.isError', false)
+            ->assertJsonPath('result.structuredContent.relevant_memories.0.title', 'Project fact');
+    }
+
     private function authenticate(array $abilities = ['context:read']): User
     {
         $user = User::factory()->create();

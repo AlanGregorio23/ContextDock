@@ -10,7 +10,7 @@ npm ci
 npm test
 ```
 
-Create a ContextDock personal access token with `context:read`. Add `context:write` only when the client should save memories. Configure the token through your client's secret/environment settings; do not commit it or put it in command-line arguments.
+Create a token with `docker compose exec app php artisan contextdock:token name@example.com`. Configure it through your client's secret/environment settings; do not commit it or put it in command-line arguments.
 
 Example MCP client configuration (replace the absolute path and token locally):
 
@@ -21,7 +21,7 @@ Example MCP client configuration (replace the absolute path and token locally):
       "command": "node",
       "args": ["C:/absolute/path/ContextDock/integrations/mcp-bridge/index.mjs"],
       "env": {
-        "CONTEXTDOCK_URL": "http://127.0.0.1:8080/mcp",
+        "CONTEXTDOCK_URL": "http://127.0.0.1:8090/mcp",
         "CONTEXTDOCK_TOKEN": "YOUR_CONTEXTDOCK_PERSONAL_ACCESS_TOKEN"
       }
     }
@@ -31,7 +31,7 @@ Example MCP client configuration (replace the absolute path and token locally):
 
 `CONTEXTDOCK_URL` is the complete MCP endpoint, including `/mcp`. HTTP is accepted only for loopback; remote endpoints require HTTPS. Redirects are rejected so credentials are never forwarded to a redirected endpoint. Standard output contains SDK protocol messages only.
 
-The server exposes `search_memory`, `store_memory`, `get_project_context`, `search_documents`, `get_project_decisions`, `get_pinned_memories`, and `get_recent_context`. Supply the project ID shown in ContextDock. Search tools also require `query`; optional `conversation_id` includes only that session's context. Document search requires indexed documents. Storing a memory queues local embedding generation and does not immediately guarantee semantic availability.
+Start with `list_projects` using the absolute working directory. If no project matches, call `create_project` with its name and path. Use the returned project ID for `get_project_context`, `get_pinned_memories`, `search_memory`, and `store_memory`. Storing a memory queues local embedding generation and does not immediately guarantee semantic availability.
 
 Clients that support Streamable HTTP and custom bearer headers can connect directly to `/mcp` without this bridge. Sanctum tokens are ContextDock credentials, not AI provider credentials.
 

@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 
 #[Name('store_memory')]
-#[Description('Persist a durable memory (decision, fact, instruction, architecture, preference). Use scope "project" with the project_id from list_projects for anything about a codebase; use "global" only for user-wide preferences. Search first to avoid duplicates. Requires context:write. Indexing is asynchronous. Never store passwords, tokens, or private keys.')]
+#[Description('Persist a durable memory. Use project scope with the resolved project_id for project information. Never fall back to global if project resolution fails. Global is reserved for shared GitHub, SSH or VPS connection metadata, without secrets. Search first to avoid duplicates. Never store passwords, tokens or private keys.')]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
 class StoreMemory extends ContextTool
@@ -23,7 +23,7 @@ class StoreMemory extends ContextTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'scope' => $schema->string()->enum(['global', 'workspace', 'project', 'session'])->required()->description('Prefer "project". "global" is only for preferences valid in every project.'),
+            'scope' => $schema->string()->enum(['global', 'workspace', 'project', 'session'])->required()->description('Use project for project information. Global is for shared GitHub, SSH or VPS metadata without credentials.'),
             'workspace_id' => $schema->integer()->min(1)->description('Required for workspace scope.'),
             'project_id' => $schema->integer()->min(1)->description('Required for project and session scopes.'),
             'conversation_id' => $schema->integer()->min(1)->description('Required for session scope.'),

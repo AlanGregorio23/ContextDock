@@ -15,7 +15,18 @@ class RetrievalService
     {
         $input = Input::search($user, $input);
         $scope = $this->memories->scope($user, (int) $input['project_id'], $input['conversation_id'] ?? null);
-        $vector = EmbeddingService::vector($this->embeddings->embedQuery($input['query']));
+        try {
+            $vector = EmbeddingService::vector($this->embeddings->embedQuery($input['query']));
+        } catch (\RuntimeException $exception) {
+            // Keep project memory usable while the optional embedding service is offline.
+            $cap = (int) config('contextdock.candidate_limit');
+            $candidates = ($input['kind'] ?? null) === 'document' ? [] : (clone $scope)
+                ->orderByDesc('is_pinned')->orderByDesc('updated_at')->limit($cap)->get()
+                ->map(fn ($memory) => $this->ranking->rank($memory->toArray() + ['kind' => 'memory', 'similarity' => null]))
+                ->all();
+
+            return ['candidates' => $candidates, 'embedding' => ['model' => null, 'dimensions' => 0, 'mode' => 'recent_fallback'], 'candidate_limit' => $cap];
+        }
         $candidates = [];
         $cap = (int) config('contextdock.candidate_limit');
         if (($input['kind'] ?? null) !== 'document') {

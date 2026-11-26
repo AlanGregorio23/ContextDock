@@ -6,6 +6,14 @@ use App\Models\User;
 use App\Services\ProjectMergeService;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
+use Illuminate\Support\Str;
+
+Artisan::command('contextdock:token {email : Account email} {--name=Desktop : Token label}', function () {
+    $email = (string) $this->argument('email');
+    $user = User::firstOrCreate(['email' => $email], ['name' => $email, 'password' => bcrypt(Str::random(64))]);
+    $this->line($user->createToken((string) $this->option('name'), ['context:read', 'context:write'])->plainTextToken);
+    $this->warn('Copy this token into your client configuration. It will not be shown again.');
+})->purpose('Create a local account if necessary and issue an MCP token');
 
 Artisan::command('contextdock:merge-projects {user : User ID} {target : Project ID to keep} {sources* : Duplicate project IDs} {--name= : Rename the kept project}', function () {
     $user = User::findOrFail((int) $this->argument('user'));
