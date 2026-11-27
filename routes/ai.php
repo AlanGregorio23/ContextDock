@@ -5,4 +5,4 @@ use App\Mcp\ContextDockServer;
 use Laravel\Mcp\Facades\Mcp;
 
 Mcp::web('/mcp', ContextDockServer::class)
-    ->middleware([ContextDockOrigin::class, 'auth:sanctum', 'context.token', 'throttle:context']);
+    ->middleware([ContextDockOrigin::class, \App\Http\Middleware\ContextAccess::class, 'throttle:context']);

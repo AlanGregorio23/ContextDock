@@ -14,7 +14,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 
 #[Name('create_project')]
-#[Description('Get or create a project. Call list_projects first. If a project with the same name or path already exists it is returned (created=false) instead of creating a duplicate. Pass the working directory as path so future sessions find it. Requires context:write.')]
+#[Description('Get or create a project. Call list_projects first. If a project with the same name or path already exists it is returned (created=false) instead of creating a duplicate. Pass the working directory as path so future sessions find it.')]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
 class CreateProject extends ContextTool

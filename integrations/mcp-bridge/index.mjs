@@ -16,9 +16,9 @@ try {
       || !(endpoint.protocol === 'https:' || (endpoint.protocol === 'http:' && loopback))) {
     throw new Error('Invalid endpoint');
   }
-  if (!token || /[\r\n]/.test(token)) throw new Error('Missing token');
+  if ((!loopback && !token) || (token && /[\r\n]/.test(token))) throw new Error('Invalid token');
 } catch {
-  process.stderr.write('Set CONTEXTDOCK_TOKEN and a valid CONTEXTDOCK_URL. HTTP is allowed only on loopback; remote endpoints require HTTPS.\n');
+  process.stderr.write('Set a valid CONTEXTDOCK_URL. HTTP is allowed only on loopback; remote endpoints require HTTPS and a token.\n');
   process.exit(1);
 }
 
@@ -46,7 +46,7 @@ function wait(ms) {
 async function connectOnce() {
   const client = new Client({ name: 'contextdock-stdio-bridge', version: '0.2.0' });
   await client.connect(new StreamableHTTPClientTransport(endpoint, {
-    requestInit: { headers: { Authorization: `Bearer ${token}` }, redirect: 'error' },
+    requestInit: { headers: token ? { Authorization: `Bearer ${token}` } : {}, redirect: 'error' },
   }));
   return client;
 }

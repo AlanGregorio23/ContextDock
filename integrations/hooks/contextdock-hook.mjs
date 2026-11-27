@@ -29,7 +29,7 @@ function config() {
   url ??= 'http://127.0.0.1:8090/mcp';
   const host = new URL(url).hostname;
   if (!['127.0.0.1', 'localhost', '[::1]'].includes(host) && !url.startsWith('https:')) throw new Error('insecure url');
-  if (!token) throw new Error('missing token');
+  if (!token && !['127.0.0.1', 'localhost', '[::1]'].includes(host)) throw new Error('missing token');
   return { url, token };
 }
 
@@ -41,7 +41,7 @@ async function tool(name, args) {
     redirect: 'error',
     signal: AbortSignal.timeout(TIMEOUT_MS),
     headers: {
-      Authorization: `Bearer ${token}`,
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       Accept: 'application/json, text/event-stream',
       'Content-Type': 'application/json',
       'MCP-Protocol-Version': '2025-11-25',

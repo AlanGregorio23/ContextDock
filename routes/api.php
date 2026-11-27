@@ -3,7 +3,7 @@
 use App\Http\Controllers\Api\ContextApiController;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['auth:sanctum', 'context.token', 'throttle:context'])->group(function () {
+Route::middleware([\App\Mcp\ContextDockOrigin::class, \App\Http\Middleware\ContextAccess::class, 'throttle:context'])->group(function () {
     // Memory endpoints
     Route::post('/memory/search', [ContextApiController::class, 'searchMemory']);
     Route::post('/memory/store', [ContextApiController::class, 'storeMemory']);

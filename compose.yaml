@@ -77,10 +77,18 @@ services:
       dockerfile: docker/Dockerfile
       target: web
     ports:
-      - '${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-8090}:80'
+      - '127.0.0.1:${APP_PORT:-8090}:80'
     depends_on:
       - app
+    networks:
+      default:
+      agent:
+        aliases:
+          - contextdock-internal
     restart: unless-stopped
+networks:
+  agent:
+    name: contextdock-agent
 volumes:
   postgres:
   redis:

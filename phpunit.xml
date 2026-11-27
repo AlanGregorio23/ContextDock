@@ -20,6 +20,7 @@
     <php>
         <env name="APP_KEY" value="base64:Hk5X6E7T8V8e6lJ8kE/hVw3Xj4bM9K1r2gP4v7Z1qW8="/>
         <env name="APP_ENV" value="testing"/>
+        <env name="CONTEXTDOCK_LOCAL_MODE" value="false" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>

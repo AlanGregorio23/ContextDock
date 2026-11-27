@@ -10,9 +10,9 @@ npm ci
 npm test
 ```
 
-Create a token with `docker compose exec app php artisan contextdock:token name@example.com`. Configure it through your client's secret/environment settings; do not commit it or put it in command-line arguments.
+Local mode requires no token. Every local process can access project memory; keep the service bound to loopback.
 
-Example MCP client configuration (replace the absolute path and token locally):
+Example MCP client configuration (replace the absolute path locally):
 
 ```json
 {
@@ -21,8 +21,7 @@ Example MCP client configuration (replace the absolute path and token locally):
       "command": "node",
       "args": ["C:/absolute/path/ContextDock/integrations/mcp-bridge/index.mjs"],
       "env": {
-        "CONTEXTDOCK_URL": "http://127.0.0.1:8090/mcp",
-        "CONTEXTDOCK_TOKEN": "YOUR_CONTEXTDOCK_PERSONAL_ACCESS_TOKEN"
+        "CONTEXTDOCK_URL": "http://127.0.0.1:8090/mcp"
       }
     }
   }
@@ -33,7 +32,7 @@ Example MCP client configuration (replace the absolute path and token locally):
 
 Start with `list_projects` using the absolute working directory. If no project matches, call `create_project` with its name and path. Use the returned project ID for `get_project_context`, `get_pinned_memories`, `search_memory`, and `store_memory`. Storing a memory queues local embedding generation and does not immediately guarantee semantic availability.
 
-Clients that support Streamable HTTP and custom bearer headers can connect directly to `/mcp` without this bridge. Sanctum tokens are ContextDock credentials, not AI provider credentials.
+Native clients that support Streamable HTTP can connect directly to `/mcp` without this bridge.
 
 ## Remote AI applications
 

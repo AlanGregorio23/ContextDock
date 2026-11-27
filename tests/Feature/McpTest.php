@@ -68,6 +68,26 @@ class McpTest extends TestCase
         $this->rpc('tools/list')->assertUnauthorized();
     }
 
+    public function test_local_mode_accepts_no_token_or_an_old_token_and_uses_existing_account(): void
+    {
+        config(['contextdock.local_mode' => true]);
+        $user = User::factory()->create();
+        $project = $this->project($user);
+        $this->callTool('list_projects', [])->assertOk()
+            ->assertJsonPath('result.structuredContent.projects.0.id', $project->id);
+        $this->withToken('expired-token');
+        $this->callTool('list_projects', [])->assertOk()
+            ->assertJsonPath('result.structuredContent.projects.0.id', $project->id);
+    }
+
+    public function test_local_mode_rejects_browser_origins_for_mcp_and_api(): void
+    {
+        config(['contextdock.local_mode' => true]);
+        $this->withHeader('Origin', 'https://untrusted.example');
+        $this->rpc('tools/list')->assertForbidden();
+        $this->postJson('/api/memory/search', [])->assertForbidden();
+    }
+
     public function test_http_initialization_and_discovery_expose_the_tools(): void
     {
         $this->authenticate();

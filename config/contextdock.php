@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'local_mode' => (bool) env('CONTEXTDOCK_LOCAL_MODE', true),
     'ollama_url' => env('OLLAMA_URL', 'http://ollama:11434'),
     'embedding_model' => 'qwen3-embedding:0.6b',
     'dimensions' => 1024,
